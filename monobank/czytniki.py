@@ -8,6 +8,7 @@ from datetime import datetime
 
 import openpyxl
 import pdfplumber
+from pdfplumber.utils.exceptions import PdfminerException
 
 from monobank.transakcja import Transakcja
 from monobank.bledy import BladWczytywania, NieobslugiwanyFormat
@@ -135,7 +136,13 @@ def wczytaj_pdf(sciezka):
     numer = 0
 
     # BytesIO sprawia, że pdfplumber czyta wycięte bajty tak, jakby to był plik na dysku
-    with pdfplumber.open(io.BytesIO(wytnij_pdf(sciezka))) as pdf:
+    try:
+        pdf = pdfplumber.open(io.BytesIO(wytnij_pdf(sciezka)))
+    except PdfminerException:
+        # plik ma nagłówek PDF, ale w środku jest uszkodzony
+        raise BladWczytywania("Plik PDF jest uszkodzony")
+
+    with pdf:
         for strona in pdf.pages:
             for tabela in strona.extract_tables():
                 for wiersz in tabela:
