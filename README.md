@@ -49,7 +49,8 @@ można pobrać w aplikacji Monobank w jednym z trzech formatów: CSV, XLSX lub P
 ├── requirements.txt     # potrzebne biblioteki (numpy, matplotlib, openpyxl, pdfplumber)
 ├── setup_venv.ps1       # tworzy/naprawia .venv i instaluje zależności (Windows)
 ├── dane/
-│   └── example_report.csv  # przykładowy wyciąg (prawdziwe nie trafiają do repozytorium)
+│   ├── example_report.csv  # przykładowy wyciąg (prawdziwe nie trafiają do repozytorium)
+│   └── bledne/             # celowo uszkodzone pliki do sprawdzenia obsługi błędów
 ├── raporty/             # tu trafiają zapisane raporty .txt i wykresy .png (nie w repozytorium)
 └── monobank/            # pakiet z całą logiką
     ├── transakcja.py    # klasa Transakcja
@@ -239,6 +240,13 @@ Wczytywanie pliku w `wczytaj_wyciag()` jest w bloku `try...except`:
 Uszkodzony PDF z poprawnym nagłówkiem powoduje wyjątek `PdfminerException` z
 `pdfplumber`, który `wczytaj_pdf()` zamienia na `BladWczytywania`. Zapis raportu i
 wykresu w opcji 5 jest w osobnym bloku `try...except OSError`.
+
+Do sprawdzenia obsługi błędów w folderze `dane/bledne/` są trzy celowo uszkodzone pliki:
+
+- `bledny_csv.csv` – bajty nie w UTF-8, program pisze `Nie można odczytać pliku`,
+- `bledny_xls.xls` – w środku zwykły tekst zamiast pliku Excel, ten sam komunikat,
+- `bledny_pdf.pdf` – poprawny nagłówek PDF, ale w środku śmieci, program pisze
+  `Błąd: Plik PDF jest uszkodzony`.
 
 ## Plik kategorie.json
 
