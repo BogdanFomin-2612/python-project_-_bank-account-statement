@@ -4,7 +4,8 @@ Projekt zaliczeniowy z przedmiotu **Programowanie w Pythonie** (WSB Merito Gdań
 
 Program konsolowy, który wczytuje wyciąg z karty Monobank (CSV, XLSX lub PDF),
 przypisuje każdej transakcji kategorię (np. Spożywcze, Taxi, Paliwo), pokazuje, ile pieniędzy
-poszło na każdą kategorię, i liczy statystyki wydatków.
+poszło na każdą kategorię, i liczy statystyki wydatków. Co program ma pokazać,
+wybiera się z menu w konsoli.
 
 Karta jest w hrywnach (UAH), ale mieszkam w Polsce i płacę głównie w złotówkach,
 dlatego program pokazuje kwoty w obu walutach.
@@ -34,7 +35,8 @@ tworzy je od nowa i instaluje zależności:
 .\setup_venv.ps1
 ```
 
-Program zapyta o ścieżkę do pliku z wyciągiem. Do sprawdzenia programu jest
+Program zapyta o ścieżkę do pliku z wyciągiem, a potem pokaże menu z opcjami
+(patrz punkt 7). Do sprawdzenia programu jest
 przykładowy plik `dane/example_report.csv` – ma taki sam format jak prawdziwy
 wyciąg z Monobanku i obejmuje 7 miesięcy, ale dane są wymyślone. Własny wyciąg
 można pobrać w aplikacji Monobank w jednym z trzech formatów: CSV, XLSX lub PDF.
@@ -42,7 +44,7 @@ można pobrać w aplikacji Monobank w jednym z trzech formatów: CSV, XLSX lub P
 ## Struktura projektu
 
 ```
-├── main.py              # punkt wejścia: pyta o plik i wypisuje wyniki
+├── main.py              # punkt wejścia: pyta o plik i pokazuje menu z opcjami
 ├── kategorie.json       # reguły przypisywania kategorii
 ├── requirements.txt     # potrzebne biblioteki (numpy, matplotlib, openpyxl, pdfplumber)
 ├── setup_venv.ps1       # tworzy/naprawia .venv i instaluje zależności (Windows)
@@ -190,8 +192,9 @@ dlatego funkcja `na_liczbe()` zamienia go na 0.
 ### 6. Zapis raportu i wykres (matplotlib)
 
 Funkcje `wypisz_*()` z `raport.py` oprócz wypisywania na ekran zwracają też swoje
-wiersze jako listę tekstu. `main.py` zbiera te listy w jeden raport i zapisuje go
-funkcją `zapisz_raport()` do pliku `raporty/raport_<data>_<godzina>.txt`.
+wiersze jako listę tekstu. Po wybraniu w menu opcji 5 funkcja `zapisz_wyniki()`
+z `main.py` zbiera te listy w jeden raport i zapisuje go funkcją `zapisz_raport()`
+do pliku `raporty/raport_<data>_<godzina>.txt`.
 
 Funkcja `zapisz_wykres_kategorii()` z `wykresy.py` rysuje wykres kołowy wydatków
 według kategorii (na podstawie `sumy_wedlug_kategorii()`) i zapisuje go jako
@@ -203,6 +206,39 @@ konsolowy nie powinien czekać na zamknięcie okna.
 
 Katalog `raporty/` jest tworzony automatycznie przy pierwszym zapisie i nie
 trafia do repozytorium (jest w `.gitignore`), podobnie jak prawdziwe wyciągi.
+
+### 7. Menu i obsługa błędów
+
+Po wczytaniu pliku program pokazuje menu w pętli `while True`, aż użytkownik wybierze `0`:
+
+```
+===== MENU =====
+  1 - Lista transakcji
+  2 - Sumy według kategorii, cashback i prowizje
+  3 - Statystyki wydatków dziennych
+  4 - Wydatki miesięczne i prognoza
+  5 - Zapisz raport i wykres do plików
+  6 - Wczytaj inny plik z wyciągiem
+  0 - Wyjście
+```
+
+Opcje 1-5 są w słowniku `OPCJE` (numer → opis i funkcja), więc menu jest wypisywane
+pętlą po słowniku, a wybrana funkcja jest wywoływana przez `OPCJE[wybor]`. Opcje 0 i 6
+obsługuje sama pętla w `main()`, bo zmieniają stan programu. Opcja 6 wczytuje inny plik
+– jeśli się nie uda, zostają poprzednie dane. Zły numer kończy się komunikatem
+`Nieprawidłowa opcja`.
+
+Wczytywanie pliku w `wczytaj_wyciag()` jest w bloku `try...except`:
+
+- `FileNotFoundError` – nie ma takiego pliku,
+- `BladWczytywania` i `NieobslugiwanyFormat` – własne wyjątki: pusty plik, zła liczba
+  kolumn, niepoprawna data lub kwota, nieznane rozszerzenie, uszkodzony PDF,
+- `UnicodeDecodeError`, `BadZipFile` i `OSError` – plik w złym kodowaniu, uszkodzony
+  XLSX albo folder zamiast pliku.
+
+Uszkodzony PDF z poprawnym nagłówkiem powoduje wyjątek `PdfminerException` z
+`pdfplumber`, który `wczytaj_pdf()` zamienia na `BladWczytywania`. Zapis raportu i
+wykresu w opcji 5 jest w osobnym bloku `try...except OSError`.
 
 ## Plik kategorie.json
 
@@ -229,14 +265,31 @@ nie trzeba zmieniać kodu.
 
 ## Przykładowy wynik
 
-Dla pliku `dane/example_report.csv` (lista transakcji skrócona):
+Dla pliku `dane/example_report.csv` (fragmenty wyniku skrócone):
 
 ```
 Podaj ścieżkę do pliku z wyciągiem (np. dane/example_report.csv): dane/example_report.csv
+
+Wczytano transakcji: 269, pominięto: 85
+
+===== MENU =====
+  1 - Lista transakcji
+  2 - Sumy według kategorii, cashback i prowizje
+  3 - Statystyki wydatków dziennych
+  4 - Wydatki miesięczne i prognoza
+  5 - Zapisz raport i wykres do plików
+  6 - Wczytaj inny plik z wyciągiem
+  0 - Wyjście
+Wybierz opcję: 1
+
   1. 29.10.2026 22:29    -317.04 UAH /  -26.53 PLN  Taxi          Bolt
   2. 29.10.2026 13:05    -617.71 UAH /  -51.69 PLN  Inne          Rossmann
   3. 28.10.2026 17:58    -454.29 UAH /  -38.00 PLN  Rozrywka      Cinema City
 ...
+
+(menu)
+Wybierz opcję: 2
+
 ==================================================
 Spożywcze:     28877.32 UAH /  2417.80 PLN
 Paliwo:        12289.96 UAH /  1027.71 PLN
@@ -249,6 +302,9 @@ Apteka:          821.60 UAH /    68.86 PLN
 Cashback: 366.77 UAH
 Prowizje banku: 23.79 UAH
 
+(menu)
+Wybierz opcję: 3
+
 Wydatki dzienne (UAH):
   średnio:       422.30
   mediana:       143.96
@@ -257,6 +313,9 @@ Wydatki dzienne (UAH):
   najmniej:        0.00
   średnio w ostatnim tygodniu: 612.50
 
+(menu)
+Wybierz opcję: 4
+
 Wydatki miesięczne (UAH):
   2026-04:   12754.21
   2026-05:   11734.67
@@ -264,10 +323,20 @@ Wydatki miesięczne (UAH):
   2026-10:   18015.06
   Prognoza na następny miesiąc: 13942.47
 
+(menu)
+Wybierz opcję: 5
+
+(na ekranie cały raport z opcji 1-4)
+
 Wczytano transakcji: 269, pominięto: 85
 
-Zapisano raport do pliku: raporty/raport_2026-11-16_16-09-49.txt
-Zapisano wykres do pliku: raporty/wykres_kategorii_2026-11-16_16-09-49.png
+Zapisano raport do pliku: raporty/raport_2026-11-29_15-04-18.txt
+Zapisano wykres do pliku: raporty/wykres_kategorii_2026-11-29_15-04-18.png
+
+(menu)
+Wybierz opcję: 0
+
+Koniec programu.
 ```
 
 Jeśli płatność była w hrywnach, pokazywana jest tylko kwota w UAH.
@@ -277,5 +346,5 @@ Jeśli płatność była w hrywnach, pokazywana jest tylko kwota w UAH.
 - ✅ statystyki na numpy (średnia, mediana, odchylenie standardowe, trend) – **Done**
 - ✅ zapis raportu do pliku tekstowego i wykresy (matplotlib) – **Done**
 - ✅ wczytywanie wyciągów w formacie XLSX i PDF – **Done**
-- menu w konsoli,
+- ✅ menu w konsoli – **Done**
 - generator przykładowych danych do pokazania programu
