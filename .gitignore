@@ -10,6 +10,7 @@ venv/
 # prawdziwe wyciągi nie trafiają do repozytorium, tylko plik przykładowy
 dane/*
 !dane/example_report.csv
+!dane/bledne/
 
 # wygenerowane raporty i wykresy
 raporty/
